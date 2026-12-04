@@ -21,7 +21,7 @@ from utils.dice_score import dice_loss
 
 dir_img = Path('./data/imgs/')
 dir_mask = Path('./data/masks/')
-dir_checkpoint = Path('../biopsy_checkpoints/')
+dir_checkpoint = Path('/content/drive/MyDrive/Biopsy/biopsy_checkpoints/')
 
 
 def train_model(
