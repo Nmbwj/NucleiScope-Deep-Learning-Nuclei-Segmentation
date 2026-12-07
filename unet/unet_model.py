@@ -32,10 +32,10 @@ class UNet(nn.Module):
         x5 = self.down4(x4)
         x6 = self.down5(x5)
         x = self.up1(x6, x5)
-        x = self.up1(x, x4)
-        x = self.up2(x, x3)
-        x = self.up3(x, x2)
-        x = self.up4(x, x1)
+        x = self.up2(x, x4)
+        x = self.up3(x, x3)
+        x = self.up4(x, x2)
+        x = self.up5(x, x1)
         logits = self.outc(x)
         return logits
 
