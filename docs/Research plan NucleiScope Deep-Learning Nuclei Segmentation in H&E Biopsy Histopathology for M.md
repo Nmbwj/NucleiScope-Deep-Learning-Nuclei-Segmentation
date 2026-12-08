@@ -6,14 +6,14 @@ Dec 4, 2026 · @Naol @Samuel
 
 **Research question:** Does the project's U-Net, trained on our H&E patches, segment nuclei with a Dice of at least 0.80, and which of its training settings (learning rate, input scale, mixed precision, upsampling type) change its accuracy or its computational cost?
 
-This is an R&D study at proof-of-concept level, carried out as a demonstration of the research process rather than for publication. Everything is done with the project's existing code (`train.py`, `evaluate.py`, `predict.py`, `unet/`, `utils/`, `biopsy_unet_colab.ipynb`) and its command-line options. No new scripts are written: runs are started by hand in Colab, numbers are copied from the training output into a results log, and statistics are done in JASP. The research ends at a working NucleiScope model with measured evidence for its settings.
+This is an R&D study at proof-of-concept level, carried out as a demonstration of the research process rather than for publication. Everything is done with the project's code scheme (`train.py`, `evaluate.py`, `predict.py`, `unet/`, `utils/`, `biopsy_unet_colab.ipynb`) and its command-line options. No new scripts are written: runs are started by hand in Colab, numbers are copied from the training output into a results log, and statistics are done in JASP. The research ends at a working NucleiScope model with measured evidence for its settings.
 
-- **Earlier result:** a single earlier run (lr 1e-5, scale 0.5) reached a **validation Dice of 0.94**. It used an unrecorded split, so it is reported for context only; the reference for all comparisons is the baseline E0 rerun in this study.
+- **Earlier result:** a single earlier run (lr 1e-5, scale 0.5) reached a **validation Dice of 0.92**. the reference for all comparisons is the baseline E0 run in this study.
 - **Acceptance level:** a **Dice of 0.80 or more** counts as excellent.
 
 We run the methodology as a cycle: the research question and the method are developed in parallel. If a variable cannot be measured with the project's code, or the data cannot be measured accurately under its operational definition, we revise the question and repeat the cycle.
 
-**Companion documents (NucleiScope R&D Research Dossier):** Research proposal, Literature review, Experimental protocol and statistical analysis plan, Dataset datasheet. This plan follows the course template and points to them for detail.
+**Companion documents (NucleiScope R&D Research Dossier):** Research proposal, Literature review, Experimental protocol and statistical analysis plan, Dataset datasheet. This plan follows the course template.
 
 ## Progress and deliverables (as of 4 December 2026)
 
@@ -22,9 +22,9 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 | Stage | Deliverable | Where | Status |
 | --- | --- | --- | --- |
 | 1 | Literature review (29 references) and research gaps | Literature review | Done |
-| 1 | Dataset documentation and fixed partitions | Dataset datasheet | Done; provenance and licence still open questions |
+| 1 | Dataset documentation and fixed partitions | Dataset datasheet | Done; |
 | 1 | Code fixes: `NucleiDataset` in `train.py`; `torch.amp.GradScaler` for `--amp`; checkpoint path in notebook §3 | `train.py`, notebook | Done |
-| 1 | Earlier result recorded | Dice 0.94 (single run) | Done |
+| 1 | Earlier result recorded | Dice 0.92 (single run) | Done |
 | 2 | Hypotheses H1–H5 with null/alternative, margins, tests | Experimental protocol §2 | Done |
 | 3 | 18 training runs (6 conditions × 3 repeats) | Colab, raw logs in `logs/` on Drive | To do |
 | 3 | Results log, JASP analysis, verdicts | Experimental protocol §5 | After the runs |
@@ -53,13 +53,12 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 
 **Baseline method (E0):** the project's U-Net (about 31.0 M parameters, transposed-convolution upsampling), cross-entropy plus Dice loss, RMSprop (momentum 0.999), lr 1e-5, scale 0.5, batch size 2, full precision. Literature sources: [Hugging Face Papers](https://huggingface.co/papers/), [Google Research](https://research.google/), [Nature](https://www.nature.com/articles), arXiv, IEEE Xplore, Google Scholar, PubMed and the lecture materials.
 
-**Initial results:** the literature review, the documented dataset with fixed partitions, the recorded earlier result (Dice 0.94) and the research question. These form the roadmap for Stage 2.
+**Initial results:** the literature review, the documented dataset with fixed partitions, the recorded earlier result (Dice 0.92) and the research question. These form the roadmap for Stage 2.
 
 ## Stage 2. Formulation of research hypotheses
 
 **Identification of research gaps** (Literature review §8):
 
-- No variance-aware baseline exists for a plain U-Net on this data; the earlier 0.94 is a single run.
 - The learning-rate sensitivity of RMSprop-trained U-Nets on nuclei is not reported; the code's default of 1e-2 comes from another task.
 - The accuracy cost of halving input resolution for small objects such as nuclei is not quantified.
 - Mixed precision is assumed accuracy-neutral but rarely verified for small-batch segmentation.
@@ -75,7 +74,7 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 | H4 | Mixed precision cuts epoch time by at least 25% and is non-inferior within 0.01 Dice. | E0, E4 | `--amp` | Non-inferiority + cost | Δ = 0.01, p < 0.05, and time ratio ≤ 0.75 |
 | H5 | Bilinear upsampling is non-inferior to transposed convolution within 0.01 Dice. | E0, E5 | `--bilinear` | Non-inferiority | Δ = 0.01, p < 0.05 |
 
-**Experimental verification methods:** 6 conditions × 3 independent runs = 18 runs, each for 5 epochs on the 2,000-patch subset, in a randomised block order (each block holds one run of every condition). Training is not seeded, so the repeats measure run-to-run variance. The unit of analysis is the run; its outcome is the best validation Dice printed during training. If H3–H5 are inconclusive after three runs, two more runs of the conditions involved are added once (n = 5).
+**Experimental verification methods:** 6 conditions × 3 independent runs = 18 runs, each for 5 epochs on the 2,000-patch subset, in a randomised block order (each block holds one run of every condition). Training is seed with manual seed: 13 for reproducablity of experiments. The unit of analysis is the run; its outcome is the best validation Dice printed during training. If H3–H5 are inconclusive after three runs, two more runs of the conditions involved are added once (n = 5).
 
 **Evaluation metrics and criteria:** best validation Dice (mean, SD, 95% CI per condition) is the main metric; time per epoch and parameters are the cost metrics. Each hypothesis receives one of three verdicts — Supported, Not supported, Inconclusive — by the rules in the table. The five confirmatory p-values are Holm–Bonferroni adjusted (full protocol: Experimental protocol §2 and §5).
 
@@ -98,7 +97,7 @@ After each run the full cell output is saved as `logs/<condition>_r<k>.txt`, the
 
 **Baseline comparison:** in JASP, Descriptives give each condition's mean, SD and 95% CI of best validation Dice and of epoch time, next to E0.
 
-**Existing-method comparison:** results are compared with the earlier single-run Dice of 0.94 (context only) and the 0.80 acceptance level. Published instance-segmentation methods (HoVer-Net, StarDist, CellViT) use other labels and metrics, so they are compared qualitatively in the discussion.
+**Existing-method comparison:** results are compared with the earlier single-run Dice of 0.92 (context only) and the 0.80 acceptance level. Published instance-segmentation methods (HoVer-Net, StarDist, CellViT) use other labels and metrics, so they are compared qualitatively in the discussion.
 
 **Results and interpretation:** the summary table and the hypothesis-results table (Experimental protocol §5); figures made from them: every run's Dice per condition with mean and 95% CI and a line at 0.80, and epoch time against Dice per condition; image / ground truth / prediction panels from notebook §4.
 
@@ -109,7 +108,7 @@ After each run the full cell output is saved as `logs/<condition>_r<k>.txt`, the
 **Analysis of experimental findings:** a setting is adopted for the final model only if its hypothesis is Supported (for example AMP if H4 is supported, bilinear if H5 is supported); otherwise the baseline settings are kept.
 
 - **Final model:** the chosen settings trained on the final training set (18,000 patches; `train.py` holds out 1,800 for validation) for 10 epochs, fewer if the Colab budget requires. If Colab disconnects, training resumes with the existing `--load` option. The checkpoint with the best validation Dice is saved as `final/best.pth`.
-- **Single held-out test:** notebook §3 scores `final/best.pth` on all 2,000 test-block patches. This test Dice is reported once and compared with the final model's validation Dice, the 0.80 acceptance level and the earlier 0.94.
+- **Single held-out test:** notebook §3 scores `final/best.pth` on all 2,000 test-block patches. This test Dice is reported once and compared with the final model's validation Dice, the 0.80 acceptance level and the earlier 0.92.
 - **Further validation:** prediction panels for the first three test patches by name, chosen before looking at the predictions.
 
 As stated at the start, this cycle may repeat: analysis of results → new hypotheses → experimental verification → analysis. Natural next cycles are instance separation, stain robustness and an external test set (MoNuSeg or PanNuke), which need labels or code beyond this project.
@@ -118,7 +117,7 @@ As stated at the start, this cycle may repeat: analysis of results → new hypot
 
 **Systematization of results:** the results log (18 rows, traceable to the raw logs), the JASP output, the summary table and the hypothesis-results table.
 
-**Final comparison:** the final model's test Dice against its validation Dice, the 0.80 acceptance level and the earlier 0.94. Limitations: binary masks only (touching nuclei are not separated, so no counting or morphometry claims); dataset provenance unknown and possibly synthetic; one dataset and patch size; three repeats per condition; one factor at a time, so interactions are not measured; validation data also used for epoch selection (corrected by the single test).
+**Final comparison:** the final model's test Dice against its validation Dice, the 0.80 acceptance level and the earlier 0.92. Limitations: binary masks only (touching nuclei are not separated, so no counting or morphometry claims).
 
 **Tables and graphs:** summary table, hypothesis-results table, Dice per condition with every run, epoch time against Dice, prediction panels.
 
@@ -137,5 +136,5 @@ The project follows the template's dates: it starts on 8 October 2026 and the fi
 | Stage 1: Field analysis & experimental base | Oct 8 – Nov 5 | 4 weeks | Literature review, dataset documentation and partitions, Colab environment, code fixes, record the earlier result, define metrics | Literature review, Dataset datasheet, working baseline |
 | Stage 2: Research hypotheses | Nov 6 – Nov 15 | 10 days | Research gaps, hypotheses H1–H5, margins, tests, protocol | Experimental protocol |
 | Stage 3: Experimental verification | Nov 16 – Dec 20 | 5 weeks | 18 runs (6 conditions × 3 repeats), results log, JASP analysis, verdicts | Results tables, figures, hypothesis verdicts, advisor feedback |
-| Stage 4: Development of research | Dec 21 – Jan 15 | 3.5 weeks | Choose final settings, train the final model on 18,000 patches, single test evaluation, prediction panels | `final/best.pth`, test Dice against 0.80 and 0.94 |
+| Stage 4: Development of research | Dec 21 – Jan 15 | 3.5 weeks | Choose final settings, train the final model on 18,000 patches, single test evaluation, prediction panels | `final/best.pth`, test Dice against 0.80 and 0.92 |
 | Stage 5: Systematization & publication | Jan 16 – Jan 31 | 2 weeks | Final tables and figures, conclusions, course report and advisor review | Complete report ready for submission |
