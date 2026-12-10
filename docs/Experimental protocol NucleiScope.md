@@ -1,25 +1,25 @@
 # Experimental protocol and statistical analysis plan
 
-This protocol is fixed before the first experiment run and replaces the earlier "Manual Research Plan". Every run uses the project's existing code; all measurements are read from its output and all statistics are done in JASP.
+This protocol is fixed before the first experiment run and replaces the earlier "Manual Research Plan". Every run uses the project's code; all measurements are read from its output and all statistics are done in JASP. The experiment is excuted with fixed random seed 13 so that every experiment from E0-E5 are reproducable. Batch size 8 is choosen reduce the cost time for training while calculating the loss.
 
 ## 1. Study design
 
-**Design:** a one-factor-at-a-time comparison of five conditions against one baseline, with three independent training runs per condition (6 × 3 = 18 runs). The unit of analysis is the training run.
+**Design:** a one-factor-at-a-time comparison of five conditions against one baseline. The unit of analysis is the training run.
 
 | Condition | Factor changed | Level | `train.py` command |
 | --- | --- | --- | --- |
-| E0 baseline | — | lr 1e-5, scale 0.5, transposed conv., FP32 | `-e 5 -b 2 -l 1e-5 -s 0.5 -v 10` |
-| E1 | Learning rate | 1e-2 (code default) | `-e 5 -b 2 -l 1e-2 -s 0.5 -v 10` |
-| E2 | Learning rate | 1e-4 (exploratory) | `-e 5 -b 2 -l 1e-4 -s 0.5 -v 10` |
-| E3 | Input scale | 1.0 (full resolution) | `-e 5 -b 2 -l 1e-5 -s 1.0 -v 10` |
-| E4 | Numeric precision | mixed (AMP) | `-e 5 -b 2 -l 1e-5 -s 0.5 -v 10 --amp` |
-| E5 | Upsampling | bilinear (17.3 M params) | `-e 5 -b 2 -l 1e-5 -s 0.5 -v 10 --bilinear` |
+| E0 baseline | — | lr 1e-5, scale 0.5, transposed conv., FP32 | `-e 5 -b 8 -l 1e-5 -s 0.5 -v 10` |
+| E1 | Learning rate | 1e-2 (extreme) | `-e 5 -b 8 -l 1e-2 -s 0.5 -v 10` |
+| E2 | Learning rate | 1e-4 (exploratory) | `-e 5 -b 8 -l 1e-4 -s 0.5 -v 10` |
+| E3 | Input scale | 1.0 (full resolution) | `-e 5 -b 8 -l 1e-5 -s 1.0 -v 10` |
+| E4 | Numeric precision | mixed (AMP) | `-e 5 -b 8 -l 1e-5 -s 0.5 -v 10 --amp` |
+| E5 | Upsampling | bilinear (17.3 M params) | `-e 5 -b 8 -l 1e-5 -s 0.5 -v 10 --bilinear` |
 
-**Controlled variables:** the 2,000-patch experiment subset and its 200 validation patches (fixed by `random_split` with seed 0, Datasheet §5); 5 epochs; batch size 2; RMSprop (momentum 0.999, weight decay 1e-8); cross-entropy + Dice loss; ReduceLROnPlateau scheduler; gradient clipping 1.0; 2 output classes; Colab T4 GPU; the code version at the commit that contains the two accepted fixes.
+**Controlled variables:** the 80,000-patch experiment subset and its 200 validation patches (fixed by `random_split` with seed 0, Datasheet §5); 5 epochs; batch size 8; RMSprop (momentum 0.999, weight decay 1e-8); cross-entropy + Dice loss; ReduceLROnPlateau scheduler; gradient clipping 1.0; 2 output classes; Colab T4 GPU; the code version at the commit that contains the two accepted fixes.
 
 **Uncontrolled but recorded:** GPU non-determinism, Colab session load.
 
-**Why 5 epochs on 2,000 patches:** the study compares settings, not final accuracy. A short, identical budget for every condition makes 18 runs affordable on Colab; the final model (§6) is trained longer on 18,000 patches.
+**Why 5 epochs on 18,000 patches:** the study compares settings, not final accuracy. A short, identical budget for every condition makes 18 runs affordable on Colab;
 
 ## 2. Formal hypotheses
 
@@ -37,28 +37,27 @@ E2 (lr 1e-4) is **exploratory**: it is reported with its estimate and confidence
 
 **Multiplicity:** the five confirmatory p-values are adjusted with the Holm–Bonferroni procedure.
 
-**Three possible verdicts:** *Supported* (criterion met); *Not supported* (the opposite effect is clearly present, e.g. the confidence interval lies entirely beyond the margin);
+**Two possible verdicts:** *Supported* (criterion met); *Not supported* (the opposite effect is clearly present, e.g. the confidence interval lies entirely beyond the margin);
 
-**Pre-specified extension:** if H3, H4 or H5 is neither supported nor Not supported after three repeats, two more repeats of the two conditions involved are run (n = 5 each) and the test is repeated once. No further extensions are allowed.
+**Pre-specified extension:** if H3, H4 or H5 is neither supported nor Not supported after three repeats, two more repeats of the two conditions involved are run (with different seed other than 13, which is used for the experiment round 1) and the test is repeated once. No further extensions are allowed.
 
 ## 3. Procedure
 
-**Run order is randomised within blocks.** Each block contains one run of every condition, so a full block gives one complete comparison even if the GPU quota runs out. The order inside each block was drawn at random once and is now fixed, so that drift in Colab load or GPU state is not confounded with any condition.
+**Run order is randomised within blocks.** block contains one run of every condition, so a full block gives one complete comparison even if the GPU quota runs out. The order inside each block was drawn at random once and is now fixed, so that drift in Colab load or GPU state is not confounded with any condition.
 
 | Block | Run order |
 | --- | --- |
 | 1 (repeat r1 baseline) | E3 → E0 → E5 → E1 → E4 → E2 |
-| 2 (repeat r2 with kernel increase) | E4 → E2 → E0 → E5 → E3 → E1 |
-| 3 (repeat r3 with kernel increase and mixed precision) | E1 → E5 → E3 → E2 → E0 → E4 |
 
-**Per-session setup:** select a T4 GPU runtime and confirm `CUDA available: True` (notebook §0); mount Drive and copy the project (§1); place the 2,000-patch subset in `data/imgs` and `data/masks` and confirm both counts read 2000; disable W&B.
+
+**Per-session setup:** select a T4 GPU runtime and confirm `CUDA available: True` (notebook §0); mount Drive and copy the project (§1); place the 18,000-patch subset in `data/imgs` and `data/masks` and confirm both counts read 18000; disable W&B.
 
 **Per run:**
 
 1. Run `!nvidia-smi` and note the GPU name.
 2. Start the condition's command (§1 table) in the training cell.
-3. When it ends, save the complete cell output as `logs/<condition>_r<k>.txt` on Drive. This raw log is the primary record; every number in the results log must be traceable to it.
-4. Rename `biopsy_checkpoints/` on Drive to `ckpt_<condition>_r<k>/` so the next run cannot overwrite it; keep only the checkpoint of the best epoch.
+3. When it ends, save the complete cell output as `logs/E[0-9]_r1.txt` on Drive. This raw log is the primary record; every number in the results log must be traceable to it.
+4. Rename `biopsy_checkpoints/` on Drive to `checkpoint_epoch[1-5].pth/` so the next run cannot overwrite it; keep only the checkpoint of the best epoch.
 5. Fill the run's row in the results log (§5) from the raw log.
 
 **Deviations** (crash, disconnect, out-of-memory, a different GPU) are written in the Notes column. A run interrupted before its last epoch is discarded and repeated from the start; the discarded log is kept.
@@ -72,9 +71,9 @@ E2 (lr 1e-4) is **exploratory**: it is reported with its estimate and confidence
 | Final validation Dice | Last `Validation Dice score:` value of the run; a large gap to the best value indicates unstable training | Raw log | 0–1 |
 | Time per epoch (cost outcome) | Mean of the elapsed times shown by the progress bar for epochs 2–5; epoch 1 is excluded because it includes start-up and caching | Raw log, progress bar `[mm:ss<…]` | seconds |
 | Parameters | Trainable parameters of the model, counted from the layer definitions in `unet/unet_model.py` | Fixed: 31.0 M (E0–E4), 17.3 M (E5) | millions |
-| Test Dice (final model only) | Dice of the final checkpoint on all 2,000 test-block patches, background excluded, averaged per image (batch size 1) | Notebook §3 output | 0–1 |
+| Test Dice (final model only) | Dice of the final checkpoint on all 18,000 test-block patches, background excluded, averaged per image (batch size 1) | Notebook §3 output | 0–1 |
 
-The validation Dice printed by `train.py` is the nucleus-class Dice with background excluded, averaged over validation batches of 2 images. This averaging rule is reported with every result, as recommended by Metrics Reloaded (Literature review \[19\]).
+The validation Dice printed by `train.py` is the nucleus-class Dice with background excluded, averaged over validation batches of 8 images. This averaging rule is reported with every result, as recommended by Metrics Reloaded (Literature review \[19\]).
 
 ## 5. Statistical analysis plan
 
@@ -112,18 +111,7 @@ A cross-check that needs no extra module: run the Welch test with a **90%** conf
 | 4 | 1 | E1 |  |  |  |  |  |  |  |
 | 5 | 1 | E4 |  |  |  |  |  |  |  |
 | 6 | 1 | E2 |  |  |  |  |  |  |  |
-| 7 | 2 | E4 |  |  |  |  |  |  |  |
-| 8 | 2 | E2 |  |  |  |  |  |  |  |
-| 9 | 2 | E0 |  |  |  |  |  |  |  |
-| 10 | 2 | E5 |  |  |  |  |  |  |  |
-| 11 | 2 | E3 |  |  |  |  |  |  |  |
-| 12 | 2 | E1 |  |  |  |  |  |  |  |
-| 13 | 3 | E1 |  |  |  |  |  |  |  |
-| 14 | 3 | E5 |  |  |  |  |  |  |  |
-| 15 | 3 | E3 |  |  |  |  |  |  |  |
-| 16 | 3 | E2 |  |  |  |  |  |  |  |
-| 17 | 3 | E0 |  |  |  |  |  |  |  |
-| 18 | 3 | E4 |  |  |  |  |  |  |  |
+
 
 **Summary by condition** (from JASP Descriptives)
 
@@ -151,7 +139,7 @@ A cross-check that needs no extra module: run the Welch test with a **90%** conf
 ## 6. Final model and held-out test
 
 **Choosing the configuration.** Start from E0. Adopt a change only if its hypothesis is *Supported*: lr 1e-2 is never adopted unless H2 is reversed; AMP is adopted if H4 is supported; bilinear upsampling if H5 is supported. Scale stays at 0.5 if H3 is supported, otherwise 1.0 if memory allows.
-**Training.** The 18,000-patch final training set (Datasheet §5), the chosen configuration, 10 epochs (fewer if the time estimate exceeds the Colab budget; the estimate is E0's time per epoch × 9 × 10, since the set is nine times larger). If Colab disconnects, training resumes from the last saved epoch with the existing `--load` option, and the restart is noted because the learning-rate scheduler starts fresh. The checkpoint with the highest validation Dice is copied to `final/best.pth`.
+**Training.** The 18,000-patch training set (Datasheet §5),learning rate and scale are adjusted according to the experiment assesment: the chosen configuration, 10 epochs (fewer if the time estimate exceeds the Colab budget; the estimate is E0's time per epoch × 9 × 10, since the set is nine times larger). If Colab disconnects, training resumes from the last saved epoch with the existing `--load` option, and the restart is noted because the learning-rate scheduler starts fresh. The checkpoint with the highest validation Dice is copied to `final/best.pth`.
 
 **Test evaluation — once.** In notebook §3, set `CKPT` to `final/best.pth`, point the dataset at the test-block folders, set the evaluation fraction to 1.0 so all 2,000 test patches are scored, and set `bilinear=` to match the final configuration. The printed Dice is the test Dice. It is reported once; no setting is changed afterwards on the basis of it.
 
@@ -167,7 +155,5 @@ A cross-check that needs no extra module: run the Welch test with a **90%** conf
 | Construct | Dice measures pixel overlap, not whether touching nuclei are separated | Stated limitation; claims restricted to semantic segmentation; AJI/PQ named as future metrics |
 | Construct | E3's Dice is computed on full-resolution masks, E0's on half-resolution masks | H3 is interpreted as "accuracy of each pipeline at its own resolution"; stated in the report |
 | Construct | E5 changes both the upsampling operator and the model size | H5 is interpreted as "lighter bilinear decoder" rather than an isolated operator effect |
-| External | One dataset, organ and staining source unknown, possibly synthetic | Datasheet documents what is known; no claim about real slides from other labs; external test proposed as next step |
-| External | Short 5-epoch budget on a 2,000-patch subset | Results describe relative effects under a fixed budget; the final model is trained longer |
-| Statistical conclusion | Three runs per condition give low power, especially for non-inferiority margins of 0.01 | Pre-specified extension to five runs; "inconclusive" verdict instead of "no difference"; confidence intervals always reported |
+| External | Short 5-epoch budget on a 18,000-patch subset | Results describe relative effects under a fixed budget; the final model is trained longer |
 | Statistical conclusion | Five confirmatory tests inflate false positives | Holm–Bonferroni adjustment; E2 kept exploratory |
