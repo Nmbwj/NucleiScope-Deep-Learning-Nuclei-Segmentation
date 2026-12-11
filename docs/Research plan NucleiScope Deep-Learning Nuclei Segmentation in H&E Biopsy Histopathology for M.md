@@ -23,12 +23,12 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 | --- | --- | --- | --- |
 | 1 | Literature review (29 references) and research gaps | Literature review | Done |
 | 1 | Dataset documentation and fixed partitions | Dataset datasheet | Done; |
-| 1 | Code fixes: `NucleiDataset` in `train.py`; `torch.amp.GradScaler` for `--amp`; checkpoint path in notebook §3 | `train.py`, notebook | Done |
+| 1 | Code fixes: `NucleiDataset` in `train.py`; `torch.amp.GradScaler` for `--amp`; checkpoint path in notebook Section 3 | `train.py`, notebook | Done |
 | 1 | Earlier result recorded | Dice 0.92 (single run) | Done |
-| 2 | Hypotheses H1–H5 with null/alternative, margins, tests | Experimental protocol §2 | Done |
+| 2 | Hypotheses H1–H5 with null/alternative, margins, tests | Experimental protocol Section 2 | Done |
 | 3 | 18 training runs (6 conditions × 3 repeats) | Colab, raw logs in `logs/` on Drive | To do |
-| 3 | Results log, JASP analysis, verdicts | Experimental protocol §5 | After the runs |
-| 4 | Final model and single held-out test | `final/best.pth`, notebook §3 | Planned |
+| 3 | Results log, JASP analysis, verdicts | Experimental protocol Section 5 | After the runs |
+| 4 | Final model and single held-out test | `final/best.pth`, notebook Section 3 | Planned |
 | 5 | Course report | Report | Planned |
 
 ## Stage 1. Analysis of the field and preparation of the experimental base
@@ -57,7 +57,7 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 
 ## Stage 2. Formulation of research hypotheses
 
-**Identification of research gaps** (Literature review §8):
+**Identification of research gaps** (Literature review Section 8):
 
 - The learning-rate sensitivity of RMSprop-trained U-Nets on nuclei is not reported; the code's default of 1e-2 comes from another task.
 - The accuracy cost of halving input resolution for small objects such as nuclei is not quantified.
@@ -76,7 +76,7 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 
 **Experimental verification methods:** 6 conditions × 3 independent runs = 18 runs, each for 5 epochs on the 2,000-patch subset, in a randomised block order (each block holds one run of every condition). Training is seed with manual seed: 13 for reproducablity of experiments. The unit of analysis is the run; its outcome is the best validation Dice printed during training. If H3–H5 are inconclusive after three runs, two more runs of the conditions involved are added once (n = 5).
 
-**Evaluation metrics and criteria:** best validation Dice (mean, SD, 95% CI per condition) is the main metric; time per epoch and parameters are the cost metrics. Each hypothesis receives one of three verdicts — Supported, Not supported, Inconclusive — by the rules in the table. The five confirmatory p-values are Holm–Bonferroni adjusted (full protocol: Experimental protocol §2 and §5).
+**Evaluation metrics and criteria:** best validation Dice (mean, SD, 95% CI per condition) is the main metric; time per epoch and parameters are the cost metrics. Each hypothesis receives one of three verdicts — Supported, Not supported, Inconclusive — by the rules in the table. The five confirmatory p-values are Holm–Bonferroni adjusted (full protocol: Experimental protocol Section 2 and Section 5).
 
 ## Stage 3. Experimental verification of hypotheses
 
@@ -99,7 +99,7 @@ After each run the full cell output is saved as `logs/<condition>_r<k>.txt`, the
 
 **Existing-method comparison:** results are compared with the earlier single-run Dice of 0.92 (context only) and the 0.80 acceptance level. Published instance-segmentation methods (HoVer-Net, StarDist, CellViT) use other labels and metrics, so they are compared qualitatively in the discussion.
 
-**Results and interpretation:** the summary table and the hypothesis-results table (Experimental protocol §5); figures made from them: every run's Dice per condition with mean and 95% CI and a line at 0.80, and epoch time against Dice per condition; image / ground truth / prediction panels from notebook §4.
+**Results and interpretation:** the summary table and the hypothesis-results table (Experimental protocol Section 5); figures made from them: every run's Dice per condition with mean and 95% CI and a line at 0.80, and epoch time against Dice per condition; image / ground truth / prediction panels from notebook Section 4.
 
 **Confirmation or refutation of hypotheses:** each of H1–H5 is marked Supported, Not supported or Inconclusive with its estimate, confidence interval, Holm-adjusted p-value and effect size. The results go to our advisor for feedback.
 
@@ -108,7 +108,7 @@ After each run the full cell output is saved as `logs/<condition>_r<k>.txt`, the
 **Analysis of experimental findings:** a setting is adopted for the final model only if its hypothesis is Supported (for example AMP if H4 is supported, bilinear if H5 is supported); otherwise the baseline settings are kept.
 
 - **Final model:** the chosen settings trained on the final training set (18,000 patches; `train.py` holds out 1,800 for validation) for 10 epochs, fewer if the Colab budget requires. If Colab disconnects, training resumes with the existing `--load` option. The checkpoint with the best validation Dice is saved as `final/best.pth`.
-- **Single held-out test:** notebook §3 scores `final/best.pth` on all 2,000 test-block patches. This test Dice is reported once and compared with the final model's validation Dice, the 0.80 acceptance level and the earlier 0.92.
+- **Single held-out test:** notebook Section 3 scores `final/best.pth` on all 2,000 test-block patches. This test Dice is reported once and compared with the final model's validation Dice, the 0.80 acceptance level and the earlier 0.92.
 - **Further validation:** prediction panels for the first three test patches by name, chosen before looking at the predictions.
 
 As stated at the start, this cycle may repeat: analysis of results → new hypotheses → experimental verification → analysis. Natural next cycles are instance separation, stain robustness and an external test set (MoNuSeg or PanNuke), which need labels or code beyond this project.

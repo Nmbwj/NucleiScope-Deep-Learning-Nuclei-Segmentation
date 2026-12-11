@@ -16,7 +16,7 @@ The four tabs of this dossier are: this proposal, the Literature review (referen
 
 **Digital pathology moves the measurement onto the image.** Whole-slide scanners and camera-equipped microscopes produce images in which a single slide holds tens of thousands of nuclei \[7\]. A segmentation model turns those pixels into countable objects, from which morphometric features, cell density and downstream biomarkers can be computed. Large challenges have shown that this is feasible across organs and labs, but also that models trained on one source often degrade on another \[5\], \[13\], \[18\].
 
-**Why a microscope-side model needs an accuracy–cost profile.** Running segmentation beside a microscope, rather than on a server after scanning, puts hard limits on memory and latency. Halving input resolution, using mixed precision and using lighter decoders all reduce cost, but the literature rarely reports how much accuracy each one costs for nuclei specifically (Literature review, §8). NucleiScope measures exactly that, on one dataset, with predefined tolerances.
+**Why a microscope-side model needs an accuracy–cost profile.** Running segmentation beside a microscope, rather than on a server after scanning, puts hard limits on memory and latency. Halving input resolution, using mixed precision and using lighter decoders all reduce cost, but the literature rarely reports how much accuracy each one costs for nuclei specifically (Literature review, Section 8). NucleiScope measures exactly that, on one dataset, with predefined tolerances.
 
 **Why now.** The earlier 0.92 Dice came from Not using research methodology.so it cannot be compared with anything. Variance between identical training runs is known to be large enough to reverse conclusions \[23\]. Before any extension (instance separation, stain robustness, deployment), the project needs a baseline whose variability and sensitivities are measured.
 
@@ -34,7 +34,7 @@ The four tabs of this dossier are: this proposal, the Literature review (referen
 
 1. Establish a reproducible baseline: fixed data partitions, recorded settings.
 2. Quantify the effect of each of four training settings on Dice, using one-factor-at-a-time comparisons against the baseline with repeated runs.
-3. Test the three cost-reducing settings as **non-inferiority** questions with tolerances fixed before the experiments (Experimental protocol, §2).
+3. Test the three cost-reducing settings as **non-inferiority** questions with tolerances fixed before the experiments (Experimental protocol, Section 2).
 4. Train one final model with the best-supported settings and report its Dice once, on a test set never used for any decision.
 5. Document data, methods and results so that another student could repeat the study from this dossier alone.
 
@@ -104,7 +104,7 @@ Stage 4 falls over the New Year holidays, so the final training run should be st
 | E3 (full resolution) runs out of GPU memory at batch size 2 | Medium | H3 accuracy part untestable | Record out-of-memory as a cost result; optionally rerun at batch 1 and report the deviation |
 | Different GPU types across sessions | Low | Timing comparisons biased | Record the GPU name for every run; compare times only within one GPU type |
 | Optimistic bias from choosing epochs on validation data | Certain | Validation Dice overstates performance | Final claim made only on the untouched test block |
-| Checkpoints overwritten between runs | Medium | Lost evidence | Rename the checkpoint folder after every run (protocol §3) |
+| Checkpoints overwritten between runs | Medium | Lost evidence | Rename the checkpoint folder after every run (protocol Section 3) |
 
 ## Expected outcomes and limitations
 
