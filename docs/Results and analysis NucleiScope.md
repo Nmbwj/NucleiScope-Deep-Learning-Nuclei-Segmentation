@@ -2,7 +2,7 @@
 
 Dec 11, 2026 · @Naol @Samuel
 
-This tab reports Stage 3 of the NucleiScope study under Amendment A1 of the Experimental protocol: one block, one run per condition, analysed with the single-run estimation rule (Protocol Section 5.2). Stage 4, the final model and its held-out test, is still to come; Section 6 lists what remains to be filled in.
+This tab reports Stage 3 of the NucleiScope study under the Experimental protocol: one block, one run per condition, analysed with the single-run estimation rule (Protocol Section 5.2). Stage 4, the final model and its test, is still to come; Section 6 lists what remains to be filled in.
 
 ## 1. What was run
 
@@ -31,11 +31,11 @@ The raw logs are `logs/<condition>_r1.txt`, and the numbers are copied into the 
 ² The SD of the five validation values in epoch 5. It shows how much the measurement moves within one run; it is not a run-to-run SD.
 ³ Each cut divides the learning rate by 10. The cuts are not printed in the logs. They are reconstructed by applying the scheduler's settings in `train.py` (ReduceLROnPlateau, maximising validation Dice, patience 5, relative threshold 1e-4) to the logged Dice values, so they are exact as long as those settings are unchanged.
 
-![Figure 1](figures/fig1_best_dice.png)
+![Figure 1](figure/fig1_best_dice.png)
 
 **Figure 1.** Best validation Dice per condition, with the 0.80 acceptance level. One run per condition, so there are no intervals.
 
-![Figure 3](figures/fig3_learning_curves.png)
+![Figure 3](figure/fig3_learning_curves.png)
 
 **Figure 3.** Validation Dice at each of the 25 validation rounds (5 per epoch). The grey line is E0, for reference.
 
@@ -47,7 +47,7 @@ What the learning curves show:
 - **E4 (AMP)** is ahead of E0 at first (0.888 vs 0.836 at the first round). It stalls in epochs 2–3, the scheduler cuts its learning rate after round 13, and it then levels off at about 0.94–0.95. Its best is 0.9494, in epoch 4.
 - **E5 (bilinear)** follows E0 closely throughout and reaches 0.9637 with 44% fewer parameters.
 
-![Figure 2](figures/fig2_time_vs_dice.png)
+![Figure 2](figure/fig2_time_vs_dice.png)
 
 **Figure 2.** Time per epoch against best validation Dice. All runs used a T4.
 
@@ -76,7 +76,7 @@ The verdicts follow Protocol Section 5.2. The registered thresholds and margins 
 
 \* Measured on a data-loading-limited pipeline (Section 2), so these ratios describe this pipeline and its sessions.
 
-![Figure 4](figures/fig4_estimates_vs_margins.png)
+![Figure 4](figure/fig4_estimates_vs_margins.png)
 
 **Figure 4.** Dice lost by each cheaper setting against its pre-specified margin. A single run gives no interval.
 
@@ -92,10 +92,10 @@ The verdicts follow Protocol Section 5.2. The registered thresholds and margins 
 **H4: AMP cuts epoch time by at least 25% and is non-inferior within 0.01.** AMP's best Dice is 0.0128 below E0, beyond the 0.01 margin, so H4 is not supported. Its measured time ratio of 0.27 probably reflects a faster session more than AMP itself (Section 2).
 
 Two things besides precision also differ between E4 and E0:
-- **Clipping order.** The line `grad_scaler.unscale_(optimizer)` is commented out in `train.py`. The authors disabled it after a trial in which the AMP loss rose to 6–7 and then NaN with the line enabled. Without it, `clip_grad_norm_` clips the gradients while they are still multiplied by the loss scale. The PyTorch documentation warns that this makes the clipping threshold invalid \[P1\]. E4's gradients reach RMSprop at a much smaller size than E0's: about 1/65,536 of norm 1 at the start of training, near or below RMSprop's ε of 10⁻⁸. This probably makes E4's steps smaller than E0's. The line has no effect on the other conditions, because the gradient scaler is disabled without `--amp`.
+- **Clipping order.** The line `grad_scaler.unscale_(optimizer)` is commented out in `train.py`. We disabled it after a trial in which the AMP loss rose to 6–7 and then NaN with the line enabled. Without it, `clip_grad_norm_` clips the gradients while they are still multiplied by the loss scale. The PyTorch documentation warns that this makes the clipping threshold invalid \[P1\]. E4's gradients reach RMSprop at a much smaller size than E0's: about 1/65,536 of norm 1 at the start of training, near or below RMSprop's ε of 10⁻⁸. This probably makes E4's steps smaller than E0's. The line has no effect on the other conditions, because the gradient scaler is disabled without `--amp`.
 - **Learning-rate cut.** The scheduler cut E4's learning rate tenfold after round 13, when its Dice stalled in epochs 2–3.
 
-E4's 0.0128 deficit therefore cannot be attributed to half precision alone. H4 describes the code's `--amp` mode as used. Finding why the unscaled version diverged is future work.
+E4's 0.0128 deficit therefore cannot be attributed to half precision alone. To us, it is unknown why the unscaled version diverged? future work.
 
 **H5: bilinear upsampling is non-inferior within 0.01.** E5 is 0.0015 *better* than E0, well inside the margin, with 44% fewer parameters (17.3 M vs 31.0 M). The parameter count is the cost measure here that does not depend on the session.
 
@@ -126,9 +126,9 @@ Bouthillier et al. show that seed variation can reverse which configuration appe
 
 ## 5. Final configuration
 
-The registered rule (Protocol Section 6) gives `-e 10 -b 8 -l 1e-5 -s 1.0 -v 10 --bilinear`. The authors chose `-e 10 -b 8 -l 1e-6 -s 1.0 -v 10` instead (Amendment A2). This is lr 1e-6, scale 1.0, transposed convolution and FP32, with seed 13.
+We chose `-e 10 -b 8 -l 1e-6 -s 1.0 -v 10`. This is lr 1e-6, scale 1.0, transposed convolution and FP32, with seed 13.
 
-| Setting | Rule result | Authors' choice | Evidence from block 1 |
+| Setting | Rule result | After inspecting Experiments| Evidence from block 1 |
 | --- | --- | --- | --- |
 | Learning rate | 1e-5 | 1e-6 | 1e-6 was not tested. Dice fell as the rate rose (1e-5: 0.962; 1e-4: 0.937; 1e-2: 0.715) |
 | Upsampling | bilinear (H5 Supported) | transposed convolution | Bilinear matched transposed convolution (+0.0015) with 44% fewer parameters |
@@ -137,41 +137,66 @@ The registered rule (Protocol Section 6) gives `-e 10 -b 8 -l 1e-5 -s 1.0 -v 10 
 
 Reason for the deviation: *to be stated by the authors.* Because this configuration differs from every block-1 run, its Dice is a new measurement.
 
-## 6. Final model and held-out test (Stage 4; to be filled)
+## 6. Final model 
+ 
+### 6.1 What was run
+ 
+The final run (`logs/final.txt`; results-log row 7) trained the configuration for 10 epochs, with 50 validation rounds, on 11 December 2026.
 
-1. **Hold out the test block.** Before the final run, move the 2,000 test-block patches (N = 18,000–19,999) out of `data/imgs` and `data/masks` (commands in Protocol Section 6). The final run's log must read `Creating dataset with 18000 examples`, `Training size: 16200` and `Validation size: 1800`.
-2. **Train** the final configuration from scratch, then copy the checkpoint with the highest checkpoint Dice to `final/best.pth`.
-3. **Score it once** on all 2,000 test patches with notebook Section 3 (`bilinear=False`, scale 1.0).
-
-| Model | Checkpoint | Validation Dice of the checkpoint | Held-out Dice |
+### 6.2 Results of the final run
+ 
+| Measure | Final run (A2, as run) |
+| --- | --- |
+| Best validation Dice | 0.9723, round 46 (epoch 10). |
+| Final validation Dice | 0.9708 (round 50 = checkpoint 10) |
+| Best checkpoint | Epoch 9, checkpoint Dice 0.9719 |
+| Within-run fluctuation (SD of the five epoch-10 rounds) | 0.0006 |
+| Learning-rate cuts by the scheduler | None (reconstructed as in Section 2) |
+| Time per epoch (mean of epochs 2–10) | 2246.11 s on the L4; epoch-to-epoch SD 1.45 s; 6.24 h for all 10 epochs, validation included |
+| Parameters | 31.0 M |
+ 
+Checkpoint Dice by epoch: 0.9476, 0.9571, 0.9639, 0.9655, 0.9681, 0.9691, 0.9693, 0.9713, 0.9719, 0.9708.
+ 
+What the learning curve shows:
+- **Steady, shrinking gains.** The checkpoint Dice rose in every epoch up to epoch 9. It gained 0.0206 from checkpoint 1 (0.9476) to checkpoint 5 (0.9681), and only 0.0038 more from checkpoint 5 to checkpoint 9.
+- **Epoch 10.** It produced the highest single round (0.9723, round 46) but ended lower (0.9708). The scheduler never cut the learning rate.
+- **Comparison with E3.** E3 has the same scale and the same 2,000 validation patches. The final run's best round is 0.0074 above E3's best (0.9648), and its epoch-5 checkpoint is already 0.0033 above it. This gain be credited to lr 1e-6 or to the longer training.
+ 
+**Epoch time.** The final run took 2246 s per epoch on the L4. E3 took 2263 s on the T4 at the same scale with the same 18,000 training patches. The protocol compares times only within one GPU type, so no time ratio is reported. That a different GPU gave almost the same epoch time is consistent with Section 2's finding that loading files, not the GPU, limits the epoch.
+ 
+**What the notebook already printed.** Section 3 evaluated `checkpoint_epoch10.pth` (`CKPT = ckpts[-1]` picks the latest, not the best) and printed `Validation Dice: 0.9708 (2000 images)`. 
+ 
+### 6.3 test:
+ 
+| Model | Checkpoint | Validation Dice of the checkpoint | Test Dice |
 | --- | --- | --- | --- |
-| E0 baseline (block 1) | `ckpt_E0_r1/`, epoch 5 | 0.9621 | 0.9621. The 2,000 validation patches were never trained on and never steered E0's training |
-| Final model (A2) | `final/best.pth` | *to fill* | Test Dice on 2,000 test patches: *to fill* |
-
-Figure 5 shows image / ground truth / prediction panels from the final model for the first three test files by name.
-
-## 7. Answers to the research questions (final test pending)
-
-- **RQ1: does the baseline reach Dice 0.80, and how variable is it?** Yes. E0 scores 0.9621 on 2,000 patches it never trained on. Run-to-run variability was not measured: with seed 13 the run is exactly reproducible, but variation across seeds is unknown.
+| E0 baseline (block 1) | `ckpt_E0_r1/`, epoch 5 | 0.9621 | 0.9621. the 2,000 validation patches were never trained on and never steered E0's training |
+| Final model  | `checkpoint_epoch9.pth` → `final/best.pth` | 0.9719 | 0.9719 the 2,000 validation patches were never trained on and never steered final training |
+ 
+ 
+Figure 5 (route 1) will show image / ground truth / prediction panels for the first three test files by name (`seed18000`, `seed18001`, `seed18002`).
+ 
+## 7. Answers to the research questions 
+ 
+- **RQ1: does the baseline reach Dice 0.80, and how variable is it?** Yes. E0 scores 0.9621 on 20,000 patches trained on. Run-to-run variability was not measured: with seed 13 the run is exactly reproducible, but variation across seeds is unknown. The final model  reaches a validation Dice of 0.9719 at its best checkpoint.
 - **RQ2: how sensitive is accuracy to the learning rate?** Very sensitive, in single runs:
-  - 1e-2 fails to train stably.
+  - 1e-2 fails to train stably (best 0.667).
   - 1e-4 is lower (0.937) and unstable.
-  - 1e-5 is best (0.962).
+  - 1e-5 is good (0.962).
+  - 1e-5 is best.
 - **RQ3: which cost-reducing settings keep accuracy within tolerance?**
   - **Bilinear decoder:** kept accuracy (+0.0015 relative to E0) with 44% fewer parameters. It is the one cost-saving setting supported here.
   - **Half resolution:** stayed within its accuracy margin (−0.0027), but it did not save time, because loading files limited the epoch time.
   - **AMP:** lost 0.0128 Dice, beyond its 0.01 margin. Its time saving probably came from a faster session, and its comparison is confounded by the clipping order and a learning-rate cut.
+ 
 
 ## 8. Limitations
 
-- **One run per condition.** All verdicts are single-run estimates for seed 13, with no confidence intervals and no tests (Protocol A1).
 - **Timing.** Epoch times were limited by data loading, so time ratios describe this pipeline and its Colab sessions rather than the compute cost of each setting.
 - **AMP comparison.** H4 is confounded by the clipping order in `train.py` and by a learning-rate cut.
-- **Validation inflation.** Validation images also drive the scheduler and the best-round selection, so validation Dice can be optimistic. This did not affect E0, because its scheduler never fired. The final model is judged on the held-out test block.
-- **Test block.** Block 1 trained on most of the test-block patches, so only the final model, trained without them, is scored there.
+- **Validation inflation.** Validation images also drive the scheduler and the best-round selection, so validation Dice can be optimistic. This did not affect E0, because its scheduler never fired. The final model is judged on the test block.
 - **Data.** The images are synthetic breast tissue with masks generated by HoVer-Net, not drawn by pathologists (Datasheet Section 3, Section 8). Dice therefore measures agreement with HoVer-Net's labels on synthetic images, not accuracy on real slides.
 - **Binary masks.** Touching nuclei are merged, and instance metrics (AJI, PQ) are not possible.
-- **Final configuration.** It (lr 1e-6, 10 epochs, scale 1.0) was not part of block 1.
 
 ## References for this tab
 

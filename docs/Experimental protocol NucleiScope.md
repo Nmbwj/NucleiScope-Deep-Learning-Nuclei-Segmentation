@@ -40,7 +40,7 @@ E2 (lr 1e-4) is **exploratory**: it is reported with its estimate and confidence
 
 **Two possible verdicts:** *Supported* (criterion met); *Not supported* (the opposite effect is clearly present, e.g. the confidence interval lies entirely beyond the margin);
 
-**Pre-specified extension:** if H3, H4 or H5 is neither supported nor Not supported after three repeats, two more repeats of the two conditions involved are run (with different seed other than 13, which is used for the experiment round 1) and the test is repeated once. No further extensions are allowed.
+**Pre-specified extension:** if H3, H4 or H5 is neither supported nor Not supported after the 6 condition run, two more repeats of the two conditions involved are run (with different seed other than 13, which is used for the experiment round 1) and the test is repeated once. No further extensions are allowed.
 
 ## 3. Procedure
 
@@ -48,7 +48,7 @@ E2 (lr 1e-4) is **exploratory**: it is reported with its estimate and confidence
 
 | Block | Run order |
 | --- | --- |
-| 1 (repeat r1 baseline) | E3 → E0 → E5 → E1 → E4 → E2 |
+| 1 (r1 baseline) | E3 → E0 → E5 → E1 → E4 → E2 |
 
 **Per-session setup:**
 1. Select a T4 GPU runtime and confirm `CUDA available: True` (notebook Section 0).
@@ -146,7 +146,7 @@ Filled in from the raw logs, in run order. Full-precision values are in `results
 
 | Run | Block | Condition | Date | GPU | Best val Dice | Epoch of best | Final val Dice | Time per epoch (s) | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 1 | E3 | *9 December 2026 01∶26∶32 * | T4 (Colab Pro) | 0.9648 | 5 | 0.9648 | 2262.75 |Log: 20,000 examples, training 18,000, validation 2,000; mask scan 02:32 |
+| 1 | 1 | E3 | *9 December 2026 01∶26∶32* | T4 (Colab Pro) | 0.9648 | 5 | 0.9648 | 2262.75 |Log: 20,000 examples, training 18,000, validation 2,000; mask scan 02:32 |
 | 2 | 1 | E0 | *9 December 2026 18∶37∶11* | T4 (Colab Pro) | 0.9621 | 5 | 0.9621 | 2142.25 | Log: 20,000 examples, training 18,000, validation 2,000; mask scan 7 min 34 s |
 | 3 | 1 | E5 | *10 December 2026 01∶43∶19* | T4 (Colab Pro) | 0.9637 | 5 | 0.9615 | 1317.75 | Log: 20,000 examples, training 18,000, validation 2,000; mask scan 02:46|
 | 4 | 1 | E1 | *10 December 2026 04∶14∶22* | T4 (Colab Pro) | 0.7147 | 4 | 0.5898 | 1738.75 | Unstable: all 25 rounds below 0.80, 8 below 0.01 |
@@ -195,12 +195,30 @@ The noise indicators for comparison:
 
 **Reporting.** Test Dice next to the mean validation Dice of the same configuration (the gap shows the optimistic bias of validation-based selection), the 0.80 acceptance level, and the earlier 0.92 single-run figure, with the caveat that the latter used a different split and budget. Three test patches are shown as image / ground truth / prediction panels, chosen before looking at the predictions (the first three test files by name).
 
+### 6.1 Final run 
+ 
+As carried out filled in from `logs/final.txt`
+ 
+| Item | Registered | As run |
+| --- | --- | --- |
+| Configuration | Rule result `-e 10 -b 8 -l 1e-6 -s 1.0 -v 10` |  `-e 10 -b 8 -l 1e-6 -s 1.0 -v 10`, transposed convolution, FP32, seed 13. The log confirms `Learning rate: 1e-06`, `Images scaling: 1.0`, `Mixed Precision: False`, `Transposed conv upscaling` |
+| Starting weights | From scratch; `--load` only to resume after a disconnect, with the restart noted | `--load /content/Biopsy/biopsy_checkpoints/checkpoint_epoch1.pth`, then a full 10 epochs. The first batch losses were 0.099 against 1.21 (E0) and 1.23 (E3) from scratch, so the loaded weights were already trained |
+| Data | Test block moved out: `Creating dataset with 18000 examples`, `Training size: 16200`, `Validation size: 1800` | `Creating dataset with 20000 examples`, `Training size: 18000`, `Validation size: 2000` , the same split as block 1 |
+| GPU | L4 | NVIDIA L4, from the notebook's `nvidia-smi` |
+| Validation rounds | 5 per epoch | 50. First 0.9268; best 0.9723 at round 46 (epoch 10); final 0.9708 |
+| Checkpoint Dice, epochs 1–10 | — | 0.9476, 0.9571, 0.9639, 0.9655, 0.9681, 0.9691, 0.9693, 0.9713, **0.9719**, 0.9708 |
+| Checkpoint for `final/best.pth` | Highest validation Dice | `checkpoint_epoch9.pth` (checkpoint Dice 0.9719). The round-46 weights (0.9723) were never saved. Notebook Sections 3 and 4 used `checkpoint_epoch10.pth`, because `CKPT = ckpts[-1]` takes the latest checkpoint |
+| Learning-rate cuts | — | None in 50 rounds (reconstructed as in Results Section 2) |
+| Time per epoch | Mean of epochs 2–10 | 2246.11 s (epoch-to-epoch SD 1.45 s); all 10 epochs 22,466 s = 6.24 h, validation rounds included |
+| Test evaluation | Once, on the 2,000 test-block patches | Test is a validation score on the 2,000 validation patches, not a test Dice. about 1,800 of the 2,000 test-block patches (the split is random) were in this model's training set, so the test block cannot give a held-out Dice for this model |
+
+
 ## 7. Threats to validity
 
 | Type | Threat | How it is addressed |
 | --- | --- | --- |
 | Internal | Validation images also drive the LR scheduler and select the best epoch, inflating validation Dice | Identical for all conditions, so comparisons stay fair; final claim made on the test block only |
-| Internal | GPU non-determinism | Measured, not removed: three repeats per condition, randomised block order |
+| Internal | GPU non-determinism | Measured, not removed: save the epoch repeat per condition, randomised block order |
 | Internal | Session effects (Colab load, different GPU) on timing | GPU recorded per run; times compared within GPU type; randomised order spreads session drift across conditions |
 | Construct | Dice measures pixel overlap, not whether touching nuclei are separated | Stated limitation; claims restricted to semantic segmentation; AJI/PQ named as future metrics |
 | Construct | E3's Dice is computed on full-resolution masks, E0's on half-resolution masks | H3 is interpreted as "accuracy of each pipeline at its own resolution"; stated in the report |

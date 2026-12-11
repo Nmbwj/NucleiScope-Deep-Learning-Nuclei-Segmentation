@@ -46,7 +46,7 @@ The partitions are defined by the number N in the file name and fixed before any
 
 | Set | Files (by N) | Pairs | Use |
 | --- | --- | --- | --- |
-| Experiment subset | N = 0 – 1,999 | 2,000 | All 18 hypothesis runs; `train.py` splits it into 1,800 training and 200 validation patches with `random_split(..., seed 0)`, so the 200 validation patches are identical in every run |
+| Experiment subset | N = 0 – 1,999 | 20,000 | All 6 hypothesis runs; `train.py` splits it into 1,800 training and 200 validation patches with `random_split(..., seed 0)`, so the 200 validation patches are identical in every run |
 | Final training set | N = 0 – 17,999 | 18,000 | Final model; `train.py` holds out 10% (1,800) for validation |
 | Test block | N = 18,000 – 19,999 | 2,000 | Scored once, by the final model only |
 
