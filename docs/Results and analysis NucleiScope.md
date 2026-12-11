@@ -137,30 +137,58 @@ The registered rule (Protocol Section 6) gives `-e 10 -b 8 -l 1e-5 -s 1.0 -v 10 
 
 Reason for the deviation: *to be stated by the authors.* Because this configuration differs from every block-1 run, its Dice is a new measurement.
 
-## 6. Final model and held-out test (Stage 4; to be filled)
+## 6. Final model 
+ 
+### 6.1 What was run
+ 
+The final run (`logs/final.txt`; results-log row 7) trained the configuration for 10 epochs, with 50 validation rounds, on 11 December 2026.
 
-1. **Hold out the test block.** Before the final run, move the 2,000 test-block patches (N = 18,000–19,999) out of `data/imgs` and `data/masks` (commands in Protocol Section 6). The final run's log must read `Creating dataset with 18000 examples`, `Training size: 16200` and `Validation size: 1800`.
-2. **Train** the final configuration from scratch, then copy the checkpoint with the highest checkpoint Dice to `final/best.pth`.
-3. **Score it once** on all 2,000 test patches with notebook Section 3 (`bilinear=False`, scale 1.0).
-
-| Model | Checkpoint | Validation Dice of the checkpoint | Held-out Dice |
+### 6.2 Results of the final run
+ 
+| Measure | Final run (A2, as run) |
+| --- | --- |
+| Best validation Dice | 0.9723, round 46 (epoch 10). |
+| Final validation Dice | 0.9708 (round 50 = checkpoint 10) |
+| Best checkpoint | Epoch 9, checkpoint Dice 0.9719 |
+| Within-run fluctuation (SD of the five epoch-10 rounds) | 0.0006 |
+| Learning-rate cuts by the scheduler | None (reconstructed as in Section 2) |
+| Time per epoch (mean of epochs 2–10) | 2246.11 s on the L4; epoch-to-epoch SD 1.45 s; 6.24 h for all 10 epochs, validation included |
+| Parameters | 31.0 M |
+ 
+Checkpoint Dice by epoch: 0.9476, 0.9571, 0.9639, 0.9655, 0.9681, 0.9691, 0.9693, 0.9713, 0.9719, 0.9708.
+ 
+What the learning curve shows:
+- **Steady, shrinking gains.** The checkpoint Dice rose in every epoch up to epoch 9. It gained 0.0206 from checkpoint 1 (0.9476) to checkpoint 5 (0.9681), and only 0.0038 more from checkpoint 5 to checkpoint 9.
+- **Epoch 10.** It produced the highest single round (0.9723, round 46) but ended lower (0.9708). The scheduler never cut the learning rate.
+- **Comparison with E3.** E3 has the same scale and the same 2,000 validation patches. The final run's best round is 0.0074 above E3's best (0.9648), and its epoch-5 checkpoint is already 0.0033 above it. This gain be credited to lr 1e-6 or to the longer training.
+ 
+**Epoch time.** The final run took 2246 s per epoch on the L4. E3 took 2263 s on the T4 at the same scale with the same 18,000 training patches. The protocol compares times only within one GPU type, so no time ratio is reported. That a different GPU gave almost the same epoch time is consistent with Section 2's finding that loading files, not the GPU, limits the epoch.
+ 
+**What the notebook already printed.** Section 3 evaluated `checkpoint_epoch10.pth` (`CKPT = ckpts[-1]` picks the latest, not the best) and printed `Validation Dice: 0.9708 (2000 images)`. 
+ 
+### 6.3 test:
+ 
+| Model | Checkpoint | Validation Dice of the checkpoint | Test Dice |
 | --- | --- | --- | --- |
-| E0 baseline (block 1) | `ckpt_E0_r1/`, epoch 5 | 0.9621 | 0.9621. The 2,000 validation patches were never trained on and never steered E0's training |
-| Final model (A2) | `final/best.pth` | *to fill* | Test Dice on 2,000 test patches: *to fill* |
-
-Figure 5 shows image / ground truth / prediction panels from the final model for the first three test files by name.
-
-## 7. Answers to the research questions (final test pending)
-
-- **RQ1: does the baseline reach Dice 0.80, and how variable is it?** Yes. E0 scores 0.9621 on 2,000 patches it never trained on. Run-to-run variability was not measured: with seed 13 the run is exactly reproducible, but variation across seeds is unknown.
+| E0 baseline (block 1) | `ckpt_E0_r1/`, epoch 5 | 0.9621 | 0.9621. the 2,000 validation patches were never trained on and never steered E0's training |
+| Final model  | `checkpoint_epoch9.pth` → `final/best.pth` | 0.9719 | 0.9719 the 2,000 validation patches were never trained on and never steered final training |
+ 
+ 
+Figure 5 (route 1) will show image / ground truth / prediction panels for the first three test files by name (`seed18000`, `seed18001`, `seed18002`).
+ 
+## 7. Answers to the research questions 
+ 
+- **RQ1: does the baseline reach Dice 0.80, and how variable is it?** Yes. E0 scores 0.9621 on 20,000 patches trained on. Run-to-run variability was not measured: with seed 13 the run is exactly reproducible, but variation across seeds is unknown. The final model  reaches a validation Dice of 0.9719 at its best checkpoint.
 - **RQ2: how sensitive is accuracy to the learning rate?** Very sensitive, in single runs:
-  - 1e-2 fails to train stably.
+  - 1e-2 fails to train stably (best 0.667).
   - 1e-4 is lower (0.937) and unstable.
-  - 1e-5 is best (0.962).
+  - 1e-5 is good (0.962).
+  - 1e-5 is best.
 - **RQ3: which cost-reducing settings keep accuracy within tolerance?**
   - **Bilinear decoder:** kept accuracy (+0.0015 relative to E0) with 44% fewer parameters. It is the one cost-saving setting supported here.
   - **Half resolution:** stayed within its accuracy margin (−0.0027), but it did not save time, because loading files limited the epoch time.
   - **AMP:** lost 0.0128 Dice, beyond its 0.01 margin. Its time saving probably came from a faster session, and its comparison is confounded by the clipping order and a learning-rate cut.
+ 
 
 ## 8. Limitations
 

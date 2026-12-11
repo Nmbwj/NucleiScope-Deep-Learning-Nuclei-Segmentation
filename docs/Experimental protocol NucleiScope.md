@@ -195,6 +195,24 @@ The noise indicators for comparison:
 
 **Reporting.** Test Dice next to the mean validation Dice of the same configuration (the gap shows the optimistic bias of validation-based selection), the 0.80 acceptance level, and the earlier 0.92 single-run figure, with the caveat that the latter used a different split and budget. Three test patches are shown as image / ground truth / prediction panels, chosen before looking at the predictions (the first three test files by name).
 
+### 6.1 Final run 
+ 
+As carried out filled in from `logs/final.txt`
+ 
+| Item | Registered | As run |
+| --- | --- | --- |
+| Configuration | Rule result `-e 10 -b 8 -l 1e-6 -s 1.0 -v 10` |  `-e 10 -b 8 -l 1e-6 -s 1.0 -v 10`, transposed convolution, FP32, seed 13. The log confirms `Learning rate: 1e-06`, `Images scaling: 1.0`, `Mixed Precision: False`, `Transposed conv upscaling` |
+| Starting weights | From scratch; `--load` only to resume after a disconnect, with the restart noted | `--load /content/Biopsy/biopsy_checkpoints/checkpoint_epoch1.pth`, then a full 10 epochs. The first batch losses were 0.099 against 1.21 (E0) and 1.23 (E3) from scratch, so the loaded weights were already trained |
+| Data | Test block moved out: `Creating dataset with 18000 examples`, `Training size: 16200`, `Validation size: 1800` | `Creating dataset with 20000 examples`, `Training size: 18000`, `Validation size: 2000` , the same split as block 1 |
+| GPU | L4 | NVIDIA L4, from the notebook's `nvidia-smi` |
+| Validation rounds | 5 per epoch | 50. First 0.9268; best 0.9723 at round 46 (epoch 10); final 0.9708 |
+| Checkpoint Dice, epochs 1–10 | — | 0.9476, 0.9571, 0.9639, 0.9655, 0.9681, 0.9691, 0.9693, 0.9713, **0.9719**, 0.9708 |
+| Checkpoint for `final/best.pth` | Highest validation Dice | `checkpoint_epoch9.pth` (checkpoint Dice 0.9719). The round-46 weights (0.9723) were never saved. Notebook Sections 3 and 4 used `checkpoint_epoch10.pth`, because `CKPT = ckpts[-1]` takes the latest checkpoint |
+| Learning-rate cuts | — | None in 50 rounds (reconstructed as in Results Section 2) |
+| Time per epoch | Mean of epochs 2–10 | 2246.11 s (epoch-to-epoch SD 1.45 s); all 10 epochs 22,466 s = 6.24 h, validation rounds included |
+| Test evaluation | Once, on the 2,000 test-block patches | Test is a validation score on the 2,000 validation patches, not a test Dice. about 1,800 of the 2,000 test-block patches (the split is random) were in this model's training set, so the test block cannot give a held-out Dice for this model |
+
+
 ## 7. Threats to validity
 
 | Type | Threat | How it is addressed |
