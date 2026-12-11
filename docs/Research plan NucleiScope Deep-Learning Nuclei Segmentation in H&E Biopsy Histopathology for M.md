@@ -23,12 +23,12 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 | --- | --- | --- | --- |
 | 1 | Literature review (29 references) and research gaps | Literature review | Done |
 | 1 | Dataset documentation and fixed partitions | Dataset datasheet | Done; |
-| 1 | Code fixes: `NucleiDataset` in `train.py`; `torch.amp.GradScaler` for `--amp`; checkpoint path in notebook §3 | `train.py`, notebook | Done |
+| 1 | Code fixes: `NucleiDataset` in `train.py`; `torch.amp.GradScaler` for `--amp`; checkpoint path in notebook Section 3 | `train.py`, notebook | Done |
 | 1 | Earlier result recorded | Dice 0.92 (single run) | Done |
-| 2 | Hypotheses H1–H5 with null/alternative, margins, tests | Experimental protocol §2 | Done |
-| 3 | 18 training runs (6 conditions × 3 repeats) | Colab, raw logs in `logs/` on Drive | To do |
-| 3 | Results log, JASP analysis, verdicts | Experimental protocol §5 | After the runs |
-| 4 | Final model and single held-out test | `final/best.pth`, notebook §3 | Planned |
+| 2 | Hypotheses H1–H5 with null/alternative, margins, tests | Experimental protocol Section 2 | Done |
+| 3 | 1 x 6 conditions training runs (6 Experiments) | Colab, raw logs in `logs/` on Drive | To do |
+| 3 | Results log, JASP analysis, verdicts | Experimental protocol Section 5 | After the runs |
+| 4 | Final model and single held-out test | `final/best.pth`, notebook Section 3 | Planned |
 | 5 | Course report | Report | Planned |
 
 ## Stage 1. Analysis of the field and preparation of the experimental base
@@ -51,15 +51,15 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 
 **Software and experimental environment:** Python, PyTorch (model and training); Google Colab with a T4 GPU (`biopsy_unet_colab.ipynb`); Google Drive (data, checkpoints, raw logs); Google Sheets or Excel (results log and figures); JASP (descriptive statistics, t-tests, equivalence tests); Git/GitHub (code). Weights & Biases is disabled.
 
-**Baseline method (E0):** the project's U-Net (about 31.0 M parameters, transposed-convolution upsampling), cross-entropy plus Dice loss, RMSprop (momentum 0.999), lr 1e-5, scale 0.5, batch size 2, full precision. Literature sources: [Hugging Face Papers](https://huggingface.co/papers/), [Google Research](https://research.google/), [Nature](https://www.nature.com/articles), arXiv, IEEE Xplore, Google Scholar, PubMed and the lecture materials.
+**Baseline method (E0):** the project's U-Net (about 31.0 M parameters, transposed-convolution upsampling), cross-entropy plus Dice loss, RMSprop (momentum 0.999), lr 1e-5, scale 0.5, batch size 8, full precision. Literature sources: [Hugging Face Papers](https://huggingface.co/papers/), [Google Research](https://research.google/), [Nature](https://www.nature.com/articles), arXiv, IEEE Xplore, Google Scholar, PubMed and the lecture materials.
 
 **Initial results:** the literature review, the documented dataset with fixed partitions, the recorded earlier result (Dice 0.92) and the research question. These form the roadmap for Stage 2.
 
 ## Stage 2. Formulation of research hypotheses
 
-**Identification of research gaps** (Literature review §8):
+**Identification of research gaps** (Literature review Section 8):
 
-- The learning-rate sensitivity of RMSprop-trained U-Nets on nuclei is not reported; the code's default of 1e-2 comes from another task.
+- The learning-rate sensitivity of RMSprop-trained U-Nets on nuclei is not reported; the code's default of 1e-5.
 - The accuracy cost of halving input resolution for small objects such as nuclei is not quantified.
 - Mixed precision is assumed accuracy-neutral but rarely verified for small-batch segmentation.
 - Lighter bilinear decoders halve the parameters, but their effect on nuclei Dice is not measured.
@@ -74,9 +74,9 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 | H4 | Mixed precision cuts epoch time by at least 25% and is non-inferior within 0.01 Dice. | E0, E4 | `--amp` | Non-inferiority + cost | Δ = 0.01, p < 0.05, and time ratio ≤ 0.75 |
 | H5 | Bilinear upsampling is non-inferior to transposed convolution within 0.01 Dice. | E0, E5 | `--bilinear` | Non-inferiority | Δ = 0.01, p < 0.05 |
 
-**Experimental verification methods:** 6 conditions × 3 independent runs = 18 runs, each for 5 epochs on the 2,000-patch subset, in a randomised block order (each block holds one run of every condition). Training is seed with manual seed: 13 for reproducablity of experiments. The unit of analysis is the run; its outcome is the best validation Dice printed during training. If H3–H5 are inconclusive after three runs, two more runs of the conditions involved are added once (n = 5).
+**Experimental verification methods:** 6 conditions × 1 independent runs = 6 runs, each for 5 epochs on the 20,000-patch subset, in a randomised block order (each block holds one run of every condition). Training is seed with manual seed: 13 for reproducablity of experiments. The unit of analysis is the run; its outcome is the best validation Dice printed during training. If H3–H5 are inconclusive after three runs, two more runs of the conditions involved are added once (n = 5) with different manual seed.
 
-**Evaluation metrics and criteria:** best validation Dice (mean, SD, 95% CI per condition) is the main metric; time per epoch and parameters are the cost metrics. Each hypothesis receives one of three verdicts — Supported, Not supported, Inconclusive — by the rules in the table. The five confirmatory p-values are Holm–Bonferroni adjusted (full protocol: Experimental protocol §2 and §5).
+**Evaluation metrics and criteria:** best validation Dice (mean, SD, 95% CI per condition) is the main metric; time per epoch and parameters are the cost metrics. Each hypothesis receives one of three verdicts — Supported, Not supported, Inconclusive — by the rules in the table. The five confirmatory p-values are Holm–Bonferroni adjusted (full protocol: Experimental protocol Section 2 and Section 5).
 
 ## Stage 3. Experimental verification of hypotheses
 
@@ -93,13 +93,13 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 | E4 | `-l 1e-5 -s 0.5 --amp` |
 | E5 | `-l 1e-5 -s 0.5 --bilinear` |
 
-After each run the full cell output is saved as `logs/<condition>_r<k>.txt`, the checkpoint folder is renamed `ckpt_<condition>_r<k>/`, and the run's row is filled in the results log: GPU, best validation Dice, epoch of best, final validation Dice, time per epoch (mean of epochs 2–5).
+After each run the full cell output is saved as `logs/E[0-9]_r1.txt`, the checkpoint folder is renamed `/biopsy_chechkpoint/checkpoint_epoch[1-9].pth`, and the run's row is filled in the results log: GPU, best validation Dice, epoch of best, final validation Dice, time per epoch (mean of epochs 2–5).
 
 **Baseline comparison:** in JASP, Descriptives give each condition's mean, SD and 95% CI of best validation Dice and of epoch time, next to E0.
 
 **Existing-method comparison:** results are compared with the earlier single-run Dice of 0.92 (context only) and the 0.80 acceptance level. Published instance-segmentation methods (HoVer-Net, StarDist, CellViT) use other labels and metrics, so they are compared qualitatively in the discussion.
 
-**Results and interpretation:** the summary table and the hypothesis-results table (Experimental protocol §5); figures made from them: every run's Dice per condition with mean and 95% CI and a line at 0.80, and epoch time against Dice per condition; image / ground truth / prediction panels from notebook §4.
+**Results and interpretation:** the summary table and the hypothesis-results table (Experimental protocol Section 5); figures made from them: every run's Dice per condition with mean and 95% CI and a line at 0.80, and epoch time against Dice per condition; image / ground truth / prediction panels from notebook Section 4.
 
 **Confirmation or refutation of hypotheses:** each of H1–H5 is marked Supported, Not supported or Inconclusive with its estimate, confidence interval, Holm-adjusted p-value and effect size. The results go to our advisor for feedback.
 
@@ -108,14 +108,14 @@ After each run the full cell output is saved as `logs/<condition>_r<k>.txt`, the
 **Analysis of experimental findings:** a setting is adopted for the final model only if its hypothesis is Supported (for example AMP if H4 is supported, bilinear if H5 is supported); otherwise the baseline settings are kept.
 
 - **Final model:** the chosen settings trained on the final training set (18,000 patches; `train.py` holds out 1,800 for validation) for 10 epochs, fewer if the Colab budget requires. If Colab disconnects, training resumes with the existing `--load` option. The checkpoint with the best validation Dice is saved as `final/best.pth`.
-- **Single held-out test:** notebook §3 scores `final/best.pth` on all 2,000 test-block patches. This test Dice is reported once and compared with the final model's validation Dice, the 0.80 acceptance level and the earlier 0.92.
+- **Single held-out test:** notebook Section 3 scores `final/best.pth` on all 2,000 test-block patches. This test Dice is reported once and compared with the final model's validation Dice, the 0.80 acceptance level and the earlier 0.92.
 - **Further validation:** prediction panels for the first three test patches by name, chosen before looking at the predictions.
 
 As stated at the start, this cycle may repeat: analysis of results → new hypotheses → experimental verification → analysis. Natural next cycles are instance separation, stain robustness and an external test set (MoNuSeg or PanNuke), which need labels or code beyond this project.
 
 ## Stage 5. Systematization and publication of results
 
-**Systematization of results:** the results log (18 rows, traceable to the raw logs), the JASP output, the summary table and the hypothesis-results table.
+**Systematization of results:** the results log (6 rows, traceable to the raw logs), the JASP output, the summary table and the hypothesis-results table.
 
 **Final comparison:** the final model's test Dice against its validation Dice, the 0.80 acceptance level and the earlier 0.92. Limitations: binary masks only (touching nuclei are not separated, so no counting or morphometry claims).
 

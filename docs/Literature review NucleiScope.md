@@ -1,6 +1,6 @@
 # Literature review
 
-The review shows that nucleus segmentation in H&E images is a mature task with strong public benchmarks, but that the field reports almost exclusively *which method wins*, not *how sensitive a standard method is to its training settings and what accuracy is lost when compute is reduced*. That gap defines NucleiScope's hypotheses (§8).
+The review shows that nucleus segmentation in H&E images is a mature task with strong public benchmarks, but that the field reports almost exclusively *which method wins*, not *how sensitive a standard method is to its training settings and what accuracy is lost when compute is reduced*. That gap defines NucleiScope's hypotheses (Section 8).
 
 ## 1. Search strategy
 
