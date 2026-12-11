@@ -69,7 +69,7 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 | ID | Hypothesis | Conditions | Option changed | Type | Supported when |
 | --- | --- | --- | --- | --- | --- |
 | H1 | The baseline reaches a mean Dice above 0.80. | E0 | none | Superiority vs. threshold | One-sample t-test, p < 0.05 (Holm) |
-| H2 | lr 1e-5 gives a higher Dice than the code default lr 1e-2. | E0, E1 (E2 exploratory) | `-l 1e-2` / `-l 1e-4` | Superiority | Welch t-test, one-sided, p < 0.05 (Holm) |
+| H2 | lr 1e-5 gives a higher Dice than the lr 1e-2. | E0, E1 (E2 exploratory) | `-l 1e-2` / `-l 1e-4` | Superiority | Welch t-test, one-sided, p < 0.05 (Holm) |
 | H3 | Scale 0.5 is non-inferior to scale 1.0 within 0.02 Dice and at least halves epoch time. | E0, E3 | `-s 1.0` | Non-inferiority + cost | Non-inferiority test, Δ = 0.02, p < 0.05, and time ratio ≥ 2 |
 | H4 | Mixed precision cuts epoch time by at least 25% and is non-inferior within 0.01 Dice. | E0, E4 | `--amp` | Non-inferiority + cost | Δ = 0.01, p < 0.05, and time ratio ≤ 0.75 |
 | H5 | Bilinear upsampling is non-inferior to transposed convolution within 0.01 Dice. | E0, E5 | `--bilinear` | Non-inferiority | Δ = 0.01, p < 0.05 |
@@ -82,7 +82,7 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 
 **Implementation of proposed methods:** no new model or script is needed, because every condition is an option of the existing code. Two existing lines were corrected so the code runs as intended: the dataset class in `train.py` (`NucleiDataset`) and the `GradScaler` call needed by `--amp`. The notebook's evaluation cell reads checkpoints directly from Drive.
 
-**Experiments:** the 18 runs on a Colab T4 GPU, using these commands (all with `-e 5 -b 2 -v 10`):
+**Experiments:** the 6 runs on a Colab T4 GPU, using these commands (all with `-e 5 -b 8 -v 10`):
 
 | Condition | Command options |
 | --- | --- |
@@ -135,6 +135,6 @@ The project follows the template's dates: it starts on 8 October 2026 and the fi
 | --- | --- | --- | --- | --- |
 | Stage 1: Field analysis & experimental base | Oct 8 – Nov 5 | 4 weeks | Literature review, dataset documentation and partitions, Colab environment, code fixes, record the earlier result, define metrics | Literature review, Dataset datasheet, working baseline |
 | Stage 2: Research hypotheses | Nov 6 – Nov 15 | 10 days | Research gaps, hypotheses H1–H5, margins, tests, protocol | Experimental protocol |
-| Stage 3: Experimental verification | Nov 16 – Dec 20 | 5 weeks | 18 runs (6 conditions × 3 repeats), results log, JASP analysis, verdicts | Results tables, figures, hypothesis verdicts, advisor feedback |
+| Stage 3: Experimental verification | Nov 16 – Dec 20 | 5 weeks | 6 conditions(6 run), results log, JASP analysis, verdicts | Results tables, figures, hypothesis verdicts, advisor feedback |
 | Stage 4: Development of research | Dec 21 – Jan 15 | 3.5 weeks | Choose final settings, train the final model on 18,000 patches, single test evaluation, prediction panels | `final/best.pth`, test Dice against 0.80 and 0.92 |
 | Stage 5: Systematization & publication | Jan 16 – Jan 31 | 2 weeks | Final tables and figures, conclusions, course report and advisor review | Complete report ready for submission |

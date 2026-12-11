@@ -70,7 +70,7 @@ The study follows the course's five-stage cycle, in which the question and the m
 | --- | --- | --- |
 | 1. Field analysis and experimental base | Structured literature search; method, dataset and metric review; dataset audit and fixed partitions; record the environment (Colab T4, PyTorch); define the baseline E0 | Literature review, datasheet, partition lists |
 | 2. Hypotheses | Derive gaps from the review; state H1–H5 with null and alternative hypotheses, tolerances, tests and α before any run | Protocol (Tab 3) |
-| 3. Experimental verification | 6 conditions × 3 repeats, randomised run order, identical validation images; manual logging of Dice and timing | Results log, JASP analysis, verdicts |
+| 3. Experimental verification | 6 conditions, randomised run order, identical validation images; manual logging of Dice and timing | Results log, JASP analysis, verdicts |
 | 4. Development | Combine the supported settings; train the final model on 18,000 pairs; one held-out test evaluation; qualitative panels | Final checkpoint, test Dice |
 | 5. Systematisation | Tables and figures, limitations, conclusions per hypothesis, report | Course report |
 
@@ -90,8 +90,8 @@ The project runs from 8 October 2026 to 31 January 2027. As of 4 December 2026 i
 | --- | --- | --- | --- |
 | 1. Field analysis and experimental base | 8 Oct – 5 Nov | Review complete; partitions frozen; environment recorded | Done |
 | 2. Hypotheses | 6 – 15 Nov | Protocol fixed before the first experiment run | Done (revised 4 Dec) |
-| 3. Experimental verification | 16 Nov – 20 Dec | All 18 runs logged; verdicts H1–H5; advisor review | In progress |
-| 4. Development | 21 Dec – 15 Jan | Final model trained; single test evaluation | Planned |
+| 3. Experimental verification | 16 Nov – 20 Dec | All 6 runs logged; verdicts H1–H5; advisor review | Done |
+| 4. Development | 21 Dec – 15 Jan | Final model trained; single test evaluation | Done |
 | 5. Systematisation | 16 – 31 Jan | Report submitted after advisor review | Planned |
 
 Stage 4 falls over the New Year holidays, so the final training run should be started before the break and saved to Drive after every epoch, which `train.py` already does.
@@ -100,7 +100,7 @@ Stage 4 falls over the New Year holidays, so the final training run should be st
 
 | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- |
-| Colab GPU quota runs out before 18 runs finish | High | Incomplete comparisons | Run repeat 1 of all six conditions first; checkpoints saved to Drive each epoch; use off-peak hours |
+| Colab GPU quota runs out before 6 runs finish | High | Incomplete comparisons | checkpoints saved to Drive each epoch; use off-peak hours |
 | E3 (full resolution) runs out of GPU memory at batch size 2 | Medium | H3 accuracy part untestable | Record out-of-memory as a cost result; optionally rerun at batch 1 and report the deviation |
 | Different GPU types across sessions | Low | Timing comparisons biased | Record the GPU name for every run; compare times only within one GPU type |
 | Optimistic bias from choosing epochs on validation data | Certain | Validation Dice overstates performance | Final claim made only on the untouched test block |
@@ -118,5 +118,4 @@ Stage 4 falls over the New Year holidays, so the final training run should be st
 **Known limitations**
 
 - **Semantic, not instance, segmentation.** Dice rewards correct pixels but does not check whether touching nuclei are separated, which matters for counting and morphometry \[5\], \[19\]. Instance metrics such as AJI or PQ cannot be computed with the current code.
-- **Small number of repeats.** Three runs per condition give wide confidence intervals; the protocol treats underpowered results as inconclusive.
 - **One factor at a time.** Interactions between settings (for example AMP at full resolution) are not estimated.

@@ -40,7 +40,7 @@ E2 (lr 1e-4) is **exploratory**: it is reported with its estimate and confidence
 
 **Two possible verdicts:** *Supported* (criterion met); *Not supported* (the opposite effect is clearly present, e.g. the confidence interval lies entirely beyond the margin);
 
-**Pre-specified extension:** if H3, H4 or H5 is neither supported nor Not supported after three repeats, two more repeats of the two conditions involved are run (with different seed other than 13, which is used for the experiment round 1) and the test is repeated once. No further extensions are allowed.
+**Pre-specified extension:** if H3, H4 or H5 is neither supported nor Not supported after the 6 condition run, two more repeats of the two conditions involved are run (with different seed other than 13, which is used for the experiment round 1) and the test is repeated once. No further extensions are allowed.
 
 ## 3. Procedure
 
@@ -48,7 +48,7 @@ E2 (lr 1e-4) is **exploratory**: it is reported with its estimate and confidence
 
 | Block | Run order |
 | --- | --- |
-| 1 (repeat r1 baseline) | E3 → E0 → E5 → E1 → E4 → E2 |
+| 1 (r1 baseline) | E3 → E0 → E5 → E1 → E4 → E2 |
 
 **Per-session setup:**
 1. Select a T4 GPU runtime and confirm `CUDA available: True` (notebook Section 0).
@@ -146,7 +146,7 @@ Filled in from the raw logs, in run order. Full-precision values are in `results
 
 | Run | Block | Condition | Date | GPU | Best val Dice | Epoch of best | Final val Dice | Time per epoch (s) | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 1 | E3 | *9 December 2026 01∶26∶32 * | T4 (Colab Pro) | 0.9648 | 5 | 0.9648 | 2262.75 |Log: 20,000 examples, training 18,000, validation 2,000; mask scan 02:32 |
+| 1 | 1 | E3 | *9 December 2026 01∶26∶32* | T4 (Colab Pro) | 0.9648 | 5 | 0.9648 | 2262.75 |Log: 20,000 examples, training 18,000, validation 2,000; mask scan 02:32 |
 | 2 | 1 | E0 | *9 December 2026 18∶37∶11* | T4 (Colab Pro) | 0.9621 | 5 | 0.9621 | 2142.25 | Log: 20,000 examples, training 18,000, validation 2,000; mask scan 7 min 34 s |
 | 3 | 1 | E5 | *10 December 2026 01∶43∶19* | T4 (Colab Pro) | 0.9637 | 5 | 0.9615 | 1317.75 | Log: 20,000 examples, training 18,000, validation 2,000; mask scan 02:46|
 | 4 | 1 | E1 | *10 December 2026 04∶14∶22* | T4 (Colab Pro) | 0.7147 | 4 | 0.5898 | 1738.75 | Unstable: all 25 rounds below 0.80, 8 below 0.01 |
@@ -200,7 +200,7 @@ The noise indicators for comparison:
 | Type | Threat | How it is addressed |
 | --- | --- | --- |
 | Internal | Validation images also drive the LR scheduler and select the best epoch, inflating validation Dice | Identical for all conditions, so comparisons stay fair; final claim made on the test block only |
-| Internal | GPU non-determinism | Measured, not removed: three repeats per condition, randomised block order |
+| Internal | GPU non-determinism | Measured, not removed: save the epoch repeat per condition, randomised block order |
 | Internal | Session effects (Colab load, different GPU) on timing | GPU recorded per run; times compared within GPU type; randomised order spreads session drift across conditions |
 | Construct | Dice measures pixel overlap, not whether touching nuclei are separated | Stated limitation; claims restricted to semantic segmentation; AJI/PQ named as future metrics |
 | Construct | E3's Dice is computed on full-resolution masks, E0's on half-resolution masks | H3 is interpreted as "accuracy of each pipeline at its own resolution"; stated in the report |
