@@ -5,3 +5,4 @@ run,block,condition,date,gpu,best_dice,epoch_of_best,final_dice,epoch_time_s,not
 4,1,E1,10 December 2026 04∶14∶22,T4 (Colab Pro),0.7146885036,4,0.5897859931,1738.75,"Unstable: all 25 validation rounds below 0.80, 8 below 0.01; final 0.5898 vs best 0.7147, Log: 20,000 examples, training 18,000, validation 2,000; mask scan 02:41"
 5,1,E4,10 December 2026 14∶47∶32,T4 (Colab Pro),0.9493885636,4,0.9421135187,577,"Log: 20,000 examples, training 18,000, validation 2,000; mask scan 02:49"
 6,1,E2,10 December 2026 17∶30∶13,T4 (Colab Pro),0.9364848733,5,0.9079969525,1754,"Log: 20,000 examples, training 18,000, validation 2,000; mask scan 02:50"
+7,final,Final (A2),11 December 2026 07∶52∶06,L4 (Colab Pro),0.9722558856,10,0.9707967639,2246.111111,"Log: 20,000 examples, training 18,000, validation 2,000; mask scan 02:31"

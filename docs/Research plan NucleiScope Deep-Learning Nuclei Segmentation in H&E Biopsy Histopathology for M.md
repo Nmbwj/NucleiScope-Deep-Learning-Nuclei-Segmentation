@@ -26,7 +26,7 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 | 1 | Code fixes: `NucleiDataset` in `train.py`; `torch.amp.GradScaler` for `--amp`; checkpoint path in notebook Section 3 | `train.py`, notebook | Done |
 | 1 | Earlier result recorded | Dice 0.92 (single run) | Done |
 | 2 | Hypotheses H1–H5 with null/alternative, margins, tests | Experimental protocol Section 2 | Done |
-| 3 | 18 training runs (6 conditions × 3 repeats) | Colab, raw logs in `logs/` on Drive | To do |
+| 3 | 1 x 6 conditions training runs (6 Experiments) | Colab, raw logs in `logs/` on Drive | To do |
 | 3 | Results log, JASP analysis, verdicts | Experimental protocol Section 5 | After the runs |
 | 4 | Final model and single held-out test | `final/best.pth`, notebook Section 3 | Planned |
 | 5 | Course report | Report | Planned |
@@ -51,7 +51,7 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 
 **Software and experimental environment:** Python, PyTorch (model and training); Google Colab with a T4 GPU (`biopsy_unet_colab.ipynb`); Google Drive (data, checkpoints, raw logs); Google Sheets or Excel (results log and figures); JASP (descriptive statistics, t-tests, equivalence tests); Git/GitHub (code). Weights & Biases is disabled.
 
-**Baseline method (E0):** the project's U-Net (about 31.0 M parameters, transposed-convolution upsampling), cross-entropy plus Dice loss, RMSprop (momentum 0.999), lr 1e-5, scale 0.5, batch size 2, full precision. Literature sources: [Hugging Face Papers](https://huggingface.co/papers/), [Google Research](https://research.google/), [Nature](https://www.nature.com/articles), arXiv, IEEE Xplore, Google Scholar, PubMed and the lecture materials.
+**Baseline method (E0):** the project's U-Net (about 31.0 M parameters, transposed-convolution upsampling), cross-entropy plus Dice loss, RMSprop (momentum 0.999), lr 1e-5, scale 0.5, batch size 8, full precision. Literature sources: [Hugging Face Papers](https://huggingface.co/papers/), [Google Research](https://research.google/), [Nature](https://www.nature.com/articles), arXiv, IEEE Xplore, Google Scholar, PubMed and the lecture materials.
 
 **Initial results:** the literature review, the documented dataset with fixed partitions, the recorded earlier result (Dice 0.92) and the research question. These form the roadmap for Stage 2.
 
@@ -59,7 +59,7 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 
 **Identification of research gaps** (Literature review Section 8):
 
-- The learning-rate sensitivity of RMSprop-trained U-Nets on nuclei is not reported; the code's default of 1e-2 comes from another task.
+- The learning-rate sensitivity of RMSprop-trained U-Nets on nuclei is not reported; the code's default of 1e-5.
 - The accuracy cost of halving input resolution for small objects such as nuclei is not quantified.
 - Mixed precision is assumed accuracy-neutral but rarely verified for small-batch segmentation.
 - Lighter bilinear decoders halve the parameters, but their effect on nuclei Dice is not measured.
@@ -69,12 +69,12 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 | ID | Hypothesis | Conditions | Option changed | Type | Supported when |
 | --- | --- | --- | --- | --- | --- |
 | H1 | The baseline reaches a mean Dice above 0.80. | E0 | none | Superiority vs. threshold | One-sample t-test, p < 0.05 (Holm) |
-| H2 | lr 1e-5 gives a higher Dice than the code default lr 1e-2. | E0, E1 (E2 exploratory) | `-l 1e-2` / `-l 1e-4` | Superiority | Welch t-test, one-sided, p < 0.05 (Holm) |
+| H2 | lr 1e-5 gives a higher Dice than the lr 1e-2. | E0, E1 (E2 exploratory) | `-l 1e-2` / `-l 1e-4` | Superiority | Welch t-test, one-sided, p < 0.05 (Holm) |
 | H3 | Scale 0.5 is non-inferior to scale 1.0 within 0.02 Dice and at least halves epoch time. | E0, E3 | `-s 1.0` | Non-inferiority + cost | Non-inferiority test, Δ = 0.02, p < 0.05, and time ratio ≥ 2 |
 | H4 | Mixed precision cuts epoch time by at least 25% and is non-inferior within 0.01 Dice. | E0, E4 | `--amp` | Non-inferiority + cost | Δ = 0.01, p < 0.05, and time ratio ≤ 0.75 |
 | H5 | Bilinear upsampling is non-inferior to transposed convolution within 0.01 Dice. | E0, E5 | `--bilinear` | Non-inferiority | Δ = 0.01, p < 0.05 |
 
-**Experimental verification methods:** 6 conditions × 3 independent runs = 18 runs, each for 5 epochs on the 2,000-patch subset, in a randomised block order (each block holds one run of every condition). Training is seed with manual seed: 13 for reproducablity of experiments. The unit of analysis is the run; its outcome is the best validation Dice printed during training. If H3–H5 are inconclusive after three runs, two more runs of the conditions involved are added once (n = 5).
+**Experimental verification methods:** 6 conditions × 1 independent runs = 6 runs, each for 5 epochs on the 20,000-patch subset, in a randomised block order (each block holds one run of every condition). Training is seed with manual seed: 13 for reproducablity of experiments. The unit of analysis is the run; its outcome is the best validation Dice printed during training. If H3–H5 are inconclusive after three runs, two more runs of the conditions involved are added once (n = 5) with different manual seed.
 
 **Evaluation metrics and criteria:** best validation Dice (mean, SD, 95% CI per condition) is the main metric; time per epoch and parameters are the cost metrics. Each hypothesis receives one of three verdicts — Supported, Not supported, Inconclusive — by the rules in the table. The five confirmatory p-values are Holm–Bonferroni adjusted (full protocol: Experimental protocol Section 2 and Section 5).
 
@@ -82,7 +82,7 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 
 **Implementation of proposed methods:** no new model or script is needed, because every condition is an option of the existing code. Two existing lines were corrected so the code runs as intended: the dataset class in `train.py` (`NucleiDataset`) and the `GradScaler` call needed by `--amp`. The notebook's evaluation cell reads checkpoints directly from Drive.
 
-**Experiments:** the 18 runs on a Colab T4 GPU, using these commands (all with `-e 5 -b 2 -v 10`):
+**Experiments:** the 6 runs on a Colab T4 GPU, using these commands (all with `-e 5 -b 8 -v 10`):
 
 | Condition | Command options |
 | --- | --- |
@@ -93,7 +93,7 @@ Today falls in Stage 3. Stages 1 and 2 are documented, the two code fixes are ap
 | E4 | `-l 1e-5 -s 0.5 --amp` |
 | E5 | `-l 1e-5 -s 0.5 --bilinear` |
 
-After each run the full cell output is saved as `logs/<condition>_r<k>.txt`, the checkpoint folder is renamed `ckpt_<condition>_r<k>/`, and the run's row is filled in the results log: GPU, best validation Dice, epoch of best, final validation Dice, time per epoch (mean of epochs 2–5).
+After each run the full cell output is saved as `logs/E[0-9]_r1.txt`, the checkpoint folder is renamed `/biopsy_chechkpoint/checkpoint_epoch[1-9].pth`, and the run's row is filled in the results log: GPU, best validation Dice, epoch of best, final validation Dice, time per epoch (mean of epochs 2–5).
 
 **Baseline comparison:** in JASP, Descriptives give each condition's mean, SD and 95% CI of best validation Dice and of epoch time, next to E0.
 
@@ -115,7 +115,7 @@ As stated at the start, this cycle may repeat: analysis of results → new hypot
 
 ## Stage 5. Systematization and publication of results
 
-**Systematization of results:** the results log (18 rows, traceable to the raw logs), the JASP output, the summary table and the hypothesis-results table.
+**Systematization of results:** the results log (6 rows, traceable to the raw logs), the JASP output, the summary table and the hypothesis-results table.
 
 **Final comparison:** the final model's test Dice against its validation Dice, the 0.80 acceptance level and the earlier 0.92. Limitations: binary masks only (touching nuclei are not separated, so no counting or morphometry claims).
 
@@ -135,6 +135,6 @@ The project follows the template's dates: it starts on 8 October 2026 and the fi
 | --- | --- | --- | --- | --- |
 | Stage 1: Field analysis & experimental base | Oct 8 – Nov 5 | 4 weeks | Literature review, dataset documentation and partitions, Colab environment, code fixes, record the earlier result, define metrics | Literature review, Dataset datasheet, working baseline |
 | Stage 2: Research hypotheses | Nov 6 – Nov 15 | 10 days | Research gaps, hypotheses H1–H5, margins, tests, protocol | Experimental protocol |
-| Stage 3: Experimental verification | Nov 16 – Dec 20 | 5 weeks | 18 runs (6 conditions × 3 repeats), results log, JASP analysis, verdicts | Results tables, figures, hypothesis verdicts, advisor feedback |
+| Stage 3: Experimental verification | Nov 16 – Dec 20 | 5 weeks | 6 conditions(6 run), results log, JASP analysis, verdicts | Results tables, figures, hypothesis verdicts, advisor feedback |
 | Stage 4: Development of research | Dec 21 – Jan 15 | 3.5 weeks | Choose final settings, train the final model on 18,000 patches, single test evaluation, prediction panels | `final/best.pth`, test Dice against 0.80 and 0.92 |
 | Stage 5: Systematization & publication | Jan 16 – Jan 31 | 2 weeks | Final tables and figures, conclusions, course report and advisor review | Complete report ready for submission |
